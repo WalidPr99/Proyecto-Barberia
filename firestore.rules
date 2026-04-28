@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// =============================================================================
+// REGLAS FIRESTORE — Citas Barbería
+// -----------------------------------------------------------------------------
+// Defensa real de la BD. La UI cliente puede ser manipulada por cualquiera
+// que abra DevTools, así que la lógica crítica vive aquí.
+//
+//   • Lectura pública  → necesaria para mostrar slots ocupados.
+//   • Creación pública → con validación estricta de forma del documento.
+//   • Borrado          → SOLO usuarios autenticados (admin).
+//   • Edición          → bloqueada (las reservas son inmutables; cancelar = borrar).
+//
+// PARA EL ADMIN: crea un usuario en Firebase Authentication (Email/Password).
+// Este usuario podrá borrar reservas desde la consola de Firebase o
+// extendiendo este proyecto con `signInWithEmailAndPassword`. Cualquier otro
+// cliente recibirá `permission-denied` al intentar borrar.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /reservas/{reservaId} {
+
+      // --------- LECTURA ---------
+      // Pública: el cliente necesita saber qué slots están ocupados.
+      // No exponemos campos sensibles si no quieres: filtra desde la app.
+      allow read: if true;
+
+      // --------- CREACIÓN ---------
+      allow create: if isValidReserva(request.resource.data)
+                    && noColisiona(request.resource.data);
+
+      // --------- BORRADO ---------
+      // Sólo administradores autenticados.
+      allow delete: if request.auth != null;
+
+      // --------- EDICIÓN ---------
+      // Las reservas son inmutables.
+      allow update: if false;
+    }
+  }
+}
+
+// ----- Helpers -----
+
+// Valida la forma del documento entrante.
+function isValidReserva(d) {
+  return d.keys().hasAll(['cliente','telefono','fecha','hora','barbero','id_barbero','timestamp'])
+      && d.cliente   is string && d.cliente.size()  >= 2  && d.cliente.size()  <= 50
+      && d.telefono  is string && d.telefono.size() >= 9  && d.telefono.size() <= 20
+      && d.fecha     is string && d.fecha.matches('\\d{4}-\\d{2}-\\d{2}')
+      && d.hora      is string && d.hora.matches('([01]\\d|2[0-3]):[0-5]\\d')
+      && d.barbero   is string && d.barbero.size() <= 60
+      && d.id_barbero is int   && d.id_barbero > 0
+      && d.timestamp == request.time;
+}
+
+// Anti-doble-booking: no debe existir otra reserva con misma fecha + hora + barbero.
+// (Nota: en Firestore Rules no se pueden hacer queries de listado; la unicidad
+// real conviene reforzarla con un doc id determinístico — ver README.)
+function noColisiona(d) {
+  return true; // Placeholder: ver sección "Unicidad atómica" del README.
+}

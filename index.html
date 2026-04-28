@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Política de seguridad de contenido (CSP). Restringimos orígenes
+         para reducir superficie de XSS / inyección de scripts. -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self' https://www.gstatic.com https://*.firebaseio.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        font-src 'self' https://fonts.gstatic.com;
+        img-src 'self' data: https://images.unsplash.com https://*.googleusercontent.com;
+        connect-src 'self' https://firestore.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com;
+        frame-src https://*.google.com https://*.googleusercontent.com;
+        base-uri 'self';
+        form-action 'self';
+        object-src 'none';
+    ">
+
+    <!-- SEO Local -->
+    <title>TU MARCA AQUÍ — Barbería Clásica</title>
+    <meta name="description"
+        content="Reserva tu cita en TU MARCA AQUÍ. Especialistas en cortes clásicos, degradados y afeitado tradicional.">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="TU MARCA AQUÍ">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="TU MARCA AQUÍ | Estilo Clásico y Corte Maestro">
+    <meta property="og:description" content="Agenda tu cita online en segundos.">
+    <meta property="og:image"
+        content="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80">
+    <meta property="og:url" content="https://www.tudominio.com">
+    <meta property="og:site_name" content="TU MARCA AQUÍ">
+
+    <meta name="theme-color" content="#D4AF37">
+
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✂️</text></svg>">
+
+    <!-- Tipografías -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Estilos modulares -->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <!-- ===== NAV STICKY ===== -->
+    <nav id="stickyNav" class="sticky-nav" aria-label="Navegación principal">
+        <div class="nav-container">
+            <div class="nav-logo">TU MARCA AQUÍ</div>
+            <button id="adminLoginBtn" class="admin-login-btn" type="button" aria-label="Acceso administrador">🔒</button>
+        </div>
+    </nav>
+
+    <!-- ===== HERO ===== -->
+    <header class="hero">
+        <div class="overlay"></div>
+        <div class="hero-content">
+            <h1 class="logo">TU MARCA AQUÍ</h1>
+            <p class="hero-title">Estilo Clásico &amp; Corte Maestro</p>
+            <p class="hero-subtitle">Tradición y elegancia a golpe de navaja</p>
+            <a href="#reservas" class="btn btn-gold">Reservar Ahora</a>
+        </div>
+    </header>
+
+    <!-- ===== RESERVAS ===== -->
+    <main>
+        <section id="reservas" class="section-booking">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Agenda tu Cita</h2>
+                    <div class="divider"></div>
+                </div>
+
+                <!-- Cita activa -->
+                <div id="myBookingContainer" class="my-booking-container hidden">
+                    <div class="booking-card-active">
+                        <h3>Ya tienes una cita programada</h3>
+                        <div class="booking-details-active">
+                            <p><strong>Día:</strong> <span id="activeDate"></span></p>
+                            <p><strong>Hora:</strong> <span id="activeTime"></span></p>
+                            <p><strong>Barbero:</strong> <span id="activeBarber"></span></p>
+                        </div>
+                        <button id="btnCancelBooking" type="button" class="btn btn-danger">Cancelar Cita</button>
+                        <p class="small-warning">⚠️ Puedes cancelar online hasta 3 h antes de la cita.</p>
+                    </div>
+                </div>
+
+                <!-- Calendario -->
+                <div class="calendar-wrapper">
+                    <div class="calendar-header">
+                        <button id="btnPrevMonth" type="button" class="nav-btn" aria-label="Mes anterior">&lt;</button>
+                        <h3 id="currentMonthLabel">Mes Año</h3>
+                        <button id="btnNextMonth" type="button" class="nav-btn" aria-label="Mes siguiente">&gt;</button>
+                    </div>
+
+                    <div class="calendar-days-header" aria-hidden="true">
+                        <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span>
+                        <span>Jue</span><span>Vie</span><span>Sáb</span>
+                    </div>
+
+                    <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Calendario de reservas"></div>
+                </div>
+
+                <!-- Selección de barbero -->
+                <div id="barbersContainer" class="barbers-container hidden">
+                    <h3>Selecciona tu Barbero</h3>
+                    <div id="barbersGrid" class="barbers-grid"></div>
+                </div>
+
+                <!-- Selección de hora -->
+                <div id="slotsContainer" class="slots-container hidden">
+                    <h4>Horarios disponibles para el <span id="selectedDateText" class="highlight-text"></span></h4>
+                    <div id="slotsGrid" class="slots-grid"></div>
+                </div>
+
+                <!-- Formulario -->
+                <form id="bookingForm" class="booking-form hidden" novalidate>
+                    <h3>Confirmar Reserva</h3>
+                    <p class="summary-text" id="bookingSummary"></p>
+                    <div class="input-group">
+                        <input type="text"
+                               id="clientName"
+                               placeholder="Tu Nombre Completo"
+                               required
+                               minlength="2"
+                               maxlength="50"
+                               autocomplete="name"
+                               pattern="[\p{L}][\p{L}\s'\-]{1,49}">
+                        <input type="tel"
+                               id="clientPhone"
+                               placeholder="Tu Teléfono (Móvil)"
+                               required
+                               maxlength="20"
+                               autocomplete="tel"
+                               inputmode="tel">
+
+                        <div class="privacy-wrapper">
+                            <input type="checkbox" id="privacyCheck">
+                            <label for="privacyCheck">
+                                Acepto la política de privacidad y el uso de mis datos para gestionar la cita.
+                                <a href="#" id="formPrivacyLink">(Ver política)</a>
+                            </label>
+                        </div>
+
+                        <button id="confirmBtn" type="button" class="btn btn-gold-outline">Confirmar Cita</button>
+                    </div>
+                </form>
+
+                <!-- Éxito -->
+                <div id="bookingSuccess" class="booking-success hidden" role="status" aria-live="polite">
+                    <div class="success-icon">✓</div>
+                    <h3>¡Reserva Confirmada!</h3>
+                    <div class="success-details" id="successDetails"></div>
+                    <button id="btnFinishBooking" type="button" class="btn btn-gold">Volver al Inicio</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== RESEÑAS ===== -->
+    <section class="section-reviews">
+        <div class="container">
+            <div class="section-header">
+                <h2>Nuestros Clientes Hablan</h2>
+                <div class="divider"></div>
+                <p class="subtitle-gold">Experiencias reales, cortes impecables</p>
+            </div>
+
+            <div class="reviews-grid">
+                <article class="review-card">
+                    <div class="review-rating" aria-label="5 estrellas">★★★★★</div>
+                    <p class="review-text">"Un servicio excelente. Muy profesionales y el ambiente es genial. Recomendado 100%."</p>
+                    <div class="review-author">
+                        <div class="author-avatar">C</div>
+                        <span>Cliente Satisfecho 1</span>
+                    </div>
+                </article>
+
+                <article class="review-card">
+                    <div class="review-rating" aria-label="5 estrellas">★★★★★</div>
+                    <p class="review-text">"La mejor barbería de la ciudad. Se nota la experiencia y el trato al cliente es inmejorable."</p>
+                    <div class="review-author">
+                        <div class="author-avatar">J</div>
+                        <span>Cliente Satisfecho 2</span>
+                    </div>
+                </article>
+
+                <article class="review-card">
+                    <div class="review-rating" aria-label="5 estrellas">★★★★★</div>
+                    <p class="review-text">"Gran calidad-precio. Siempre salgo contento con mi corte. Volveré seguro."</p>
+                    <div class="review-author">
+                        <div class="author-avatar">M</div>
+                        <span>Cliente Satisfecho 3</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== ADMIN PANEL (HISTÓRICO) ===== -->
+    <section id="admin-panel" class="section-admin hidden">
+        <div class="container">
+            <div class="section-header">
+                <h2>Histórico de Reservas</h2>
+                <div class="divider"></div>
+            </div>
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Hora</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Barbero</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h4>SÍGUENOS</h4>
+                    <div class="social-links">
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="Instagram">
+                            <img src="img/logo_insta.png" alt="Instagram" width="40" height="40">
+                        </a>
+                    </div>
+                </div>
+
+                <div class="footer-hours">
+                    <h4>HORARIOS</h4>
+                    <ul class="hours-list">
+                        <li><span>Lunes - Sábado</span> 10:00 - 14:30</li>
+                        <li><span></span> 16:30 - 20:30</li>
+                        <li><span>Domingo</span> <span class="closed">Cerrado</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-separator"></div>
+
+            <div class="footer-location">
+                <h4>Nuestra Ubicación</h4>
+                <p class="address-text">Calle del Ejemplo, 123, Tu Ciudad</p>
+                <div class="map-container">
+                    <iframe
+                        title="Mapa de ubicación"
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d194348.1398106822!2d-3.819620689582103!3d40.43786975949667!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xd422997800a3c81%3A0xc436dec1618c2269!2sMadrid!5e0!3m2!1ses!2ses!4v1697200000000!5m2!1ses!2ses"
+                        loading="lazy"
+                        allowfullscreen></iframe>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2025 White Label Barbershop. Todos los derechos reservados.</p>
+                <a href="#" id="openPrivacyBtn">Política de Privacidad</a>
+                <a href="#" id="adminLink" class="admin-link">Admin</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== MODAL: ADMIN LOGIN ===== -->
+    <div id="adminModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <div class="admin-modal-content">
+            <h3 id="adminModalTitle">Acceso Administrador</h3>
+            <div class="input-group" style="justify-content: center;">
+                <input type="password" id="adminPassword" placeholder="Contraseña" autocomplete="current-password">
+            </div>
+            <button id="adminLoginSubmit" type="button" class="btn btn-gold">Entrar</button>
+            <button id="adminModalClose"  type="button" class="btn btn-gold-outline">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: POLÍTICA DE PRIVACIDAD ===== -->
+    <div id="privacyModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+        <div class="admin-modal-content privacy-modal-content">
+            <h3 id="privacyTitle">Política de Privacidad</h3>
+            <div class="privacy-body">
+                <p><strong>Responsable:</strong> [Nombre del negocio]</p>
+                <p><strong>Finalidad:</strong> Gestión de reservas y comunicación con el cliente.</p>
+                <p><strong>Legitimación:</strong> Consentimiento del interesado.</p>
+                <p><strong>Destinatarios:</strong> No se cederán datos a terceros, salvo obligación legal.</p>
+                <p><strong>Derechos:</strong> Acceder, rectificar y suprimir los datos, así como otros derechos
+                   indicados en la información adicional.</p>
+            </div>
+            <button id="privacyModalClose" type="button" class="btn btn-gold-outline">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- ===== AVISO MODO ADMIN ===== -->
+    <div id="adminModeNotice" class="admin-notice hidden" role="status">🔑 MODO ADMIN ACTIVADO</div>
+
+    <!-- Punto de entrada modular -->
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
